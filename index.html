@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Facebook Post Planner</title>
+<meta name="theme-color" content="#1877f2">
+<meta name="description" content="Plan and generate Facebook group posts across your week.">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FB Planner">
+<link rel="icon" href="icons/icon-192.png">
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --surface-hover: #f2f2f0;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --text-primary: #1a1a18;
+    --text-secondary: #5a5a56;
+    --text-muted: #9a9a94;
+    --accent: #1877f2;
+    --accent-bg: #e8f0fe;
+    --accent-text: #1450b0;
+    --accent-border: #b3ccfc;
+    --success: #1a7f4b;
+    --success-bg: #e6f5ed;
+    --success-border: #a3d9be;
+    --danger: #c0392b;
+    --danger-bg: #fbe9e7;
+    --danger-border: #e3aea5;
+    --radius: 8px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --surface: #252523;
+      --surface-hover: #2e2e2c;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.18);
+      --text-primary: #f0f0ec;
+      --text-secondary: #a0a09a;
+      --text-muted: #666662;
+      --accent: #4a9eff;
+      --accent-bg: #1a2d4a;
+      --accent-text: #82bfff;
+      --accent-border: #2a4a7a;
+      --success: #3ecf7a;
+      --success-bg: #0f2a1a;
+      --success-border: #1a5a34;
+      --danger: #ff6b5b;
+      --danger-bg: #3a1a16;
+      --danger-border: #5a2a22;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .app-shell {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 1.25rem 3rem;
+  }
+  /* Header */
+  .app-header {
+    padding: calc(1.25rem + env(safe-area-inset-top)) 0 1.5rem;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 1.75rem;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .app-header-left h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .app-header-left h1 i { color: var(--accent); font-size: 22px; }
+  .app-header-left p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .progress-wrap { display: flex; align-items: center; gap: 10px; }
+  .progress-label { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .progress-bar {
+    width: 120px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+  /* Toolbar */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .toolbar-btn {
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 9px 14px;
+    font-size: 13px;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-family: var(--font);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .toolbar-btn:hover { background: var(--surface-hover); }
+  /* Week nav */
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.25rem;
+  }
+  .week-btn {
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 9px 14px;
+    font-size: 13px;
+    color: var(--text-primary);
+    cursor: pointer;
+    font-family: var(--font);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.15s;
+    min-height: 40px;
+  }
+  .week-btn:hover { background: var(--surface-hover); }
+  .week-btn:disabled { opacity: 0.4; cursor: default; }
+  .week-label {
+    flex: 1;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  /* Day tabs */
+  .day-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .day-tab {
+    position: relative;
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    background: var(--surface);
+    transition: all 0.15s;
+    font-family: var(--font);
+    min-height: 40px;
+  }
+  .day-tab:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .day-tab.active {
+    background: var(--accent-bg);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+  .day-tab.has-posts::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+  }
+  /* Section label */
+  .section-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    gap: 8px;
+  }
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .add-group-link {
+    font-size: 12px;
+    color: var(--accent-text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    font-family: var(--font);
+  }
+  /* Group cards */
+  .groups-list { display: flex; flex-direction: column; gap: 12px; }
+  .group-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem 1rem;
+    transition: border-color 0.15s;
+  }
+  .group-card:hover { border-color: var(--border-strong); }
+  .group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 12px;
+  }
+  .group-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .group-name i { color: var(--text-muted); font-size: 15px; }
+  .group-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .link-btn {
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--accent-border);
+    color: var(--accent-text);
+    background: var(--accent-bg);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+    min-height: 36px;
+  }
+  .link-btn:hover { opacity: 0.75; }
+  .add-link-btn {
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    border: 0.5px dashed var(--border-strong);
+    color: var(--text-muted);
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font);
+    min-height: 36px;
+  }
+  .add-link-btn:hover { background: var(--surface-hover); }
+  .remove-group-btn {
+    font-size: 12px;
+    padding: 7px 9px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    color: var(--text-muted);
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+  .remove-group-btn:hover { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-border); }
+  .post-area {
+    width: 100%;
+    min-height: 100px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--text-primary);
+    background: var(--bg);
+    resize: vertical;
+    font-family: var(--font);
+    line-height: 1.65;
+    transition: border-color 0.15s;
+  }
+  .post-area:focus { outline: none; border-color: var(--accent); }
+  .post-area::placeholder { color: var(--text-muted); }
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .suggest-btn {
+    font-size: 13px;
+    padding: 9px 14px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font);
+    transition: background 0.15s;
+    min-height: 40px;
+  }
+  .suggest-btn:hover { background: var(--surface-hover); }
+  .suggest-btn:disabled { opacity: 0.55; cursor: default; }
+  .copy-btn {
+    font-size: 13px;
+    padding: 9px 14px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--accent-border);
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font);
+    transition: all 0.15s;
+    min-height: 40px;
+  }
+  .copy-btn:hover { opacity: 0.8; }
+  .copy-btn.copied {
+    border-color: var(--success-border);
+    background: var(--success-bg);
+    color: var(--success);
+  }
+  .status-badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 100px;
+    background: transparent;
+    color: var(--text-muted);
+    border: 0.5px solid transparent;
+  }
+  .status-badge.saved {
+    background: var(--success-bg);
+    color: var(--success);
+    border-color: var(--success-border);
+  }
+  .spinner {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border: 1.5px solid var(--border-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.65s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty-day {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  /* API key banner */
+  .api-banner {
+    background: var(--accent-bg);
+    border: 0.5px solid var(--accent-border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--accent-text);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .api-banner input {
+    flex: 1;
+    min-width: 200px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--accent-border);
+    font-size: 13px;
+    font-family: var(--font);
+    color: var(--text-primary);
+    background: var(--surface);
+  }
+  .api-banner input:focus { outline: none; border-color: var(--accent); }
+  .api-save-btn {
+    padding: 9px 14px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--accent-border);
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: var(--font);
+    min-height: 40px;
+  }
+  .api-save-btn:hover { opacity: 0.85; }
+  .api-status { font-size: 12px; color: var(--success); font-weight: 500; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    z-index: 100;
+  }
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 1.5rem;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+  }
+  .modal h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+  .modal label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    margin-top: 12px;
+  }
+  .modal input, .modal select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: var(--font);
+  }
+  .modal input:focus, .modal select:focus { outline: none; border-color: var(--accent); }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 1.5rem;
+  }
+  .modal-btn {
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: var(--font);
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-primary);
+    min-height: 40px;
+  }
+  .modal-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .modal-btn:hover { opacity: 0.85; }
+
+  .install-banner {
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-bottom: 1.5rem;
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+  .install-banner.show { display: flex; }
+  .install-banner i { color: var(--accent); font-size: 16px; flex-shrink: 0; }
+  .install-banner button {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 4px;
+  }
+
+  @media (max-width: 600px) {
+    .app-header { flex-direction: column; }
+    .group-header { flex-direction: column; align-items: flex-start; }
+    .card-footer { flex-direction: column; align-items: flex-start; }
+    .card-footer > div { width: 100%; justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <header class="app-header">
+    <div class="app-header-left">
+      <h1><i class="ti ti-brand-facebook"></i> Facebook post planner</h1>
+      <p>Plan 2 weeks of content across your groups. Generate AI posts or write your own.</p>
+    </div>
+    <div class="progress-wrap">
+      <span class="progress-label" id="progressLabel">0 posts saved</span>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+  </header>
+
+  <div class="install-banner" id="installBanner">
+    <i class="ti ti-download"></i>
+    <span>On iPhone: tap the Share icon in Safari, then "Add to Home Screen" to install this app.</span>
+    <button onclick="dismissInstallBanner()">&times;</button>
+  </div>
+
+  <div class="api-banner" id="apiBanner">
+    <i class="ti ti-key" style="font-size:16px;flex-shrink:0"></i>
+    <span style="white-space:nowrap;font-weight:500">Anthropic API key</span>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-..." />
+    <button class="api-save-btn" onclick="saveApiKey()">Save key</button>
+    <span class="api-status" id="apiStatus"></span>
+  </div>
+
+  <div class="toolbar">
+    <button class="toolbar-btn" onclick="openAddGroupModal()"><i class="ti ti-plus"></i> Add group</button>
+  </div>
+
+  <div class="week-nav">
+    <button class="week-btn" id="prevBtn" onclick="changeWeek(-1)"><i class="ti ti-chevron-left"></i> Prev week</button>
+    <div class="week-label" id="weekLabel"></div>
+    <button class="week-btn" id="nextBtn" onclick="changeWeek(1)">Next week <i class="ti ti-chevron-right"></i></button>
+  </div>
+
+  <div class="day-tabs" id="dayTabs"></div>
+  <div class="section-label-row">
+    <div class="section-label" id="sectionLabel"></div>
+  </div>
+  <div class="groups-list" id="groupsContainer"></div>
+
+</div>
+
+<div class="modal-backdrop" id="groupModalBackdrop" style="display:none">
+  <div class="modal">
+    <h2 id="groupModalTitle">Add a group</h2>
+    <label for="groupNameInput">Group name</label>
+    <input type="text" id="groupNameInput" placeholder="e.g. Tampa Bay Entrepreneurs">
+    <label for="groupDayInput">Day</label>
+    <select id="groupDayInput"></select>
+    <label for="groupLinkInput">Facebook group link (optional)</label>
+    <input type="url" id="groupLinkInput" placeholder="https://www.facebook.com/groups/...">
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeGroupModal()">Cancel</button>
+      <button class="modal-btn primary" id="groupModalSaveBtn" onclick="submitGroupModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+const DEFAULT_GROUPS = {
+  Monday: [
+    {name:"Official Tampa Bay Girlies Group", link:null},
+    {name:"Palm Harbor Happenings", link:null},
+    {name:"Tampa & St. Pete Girls", link:"https://www.facebook.com/groups/869715351393282/"},
+    {name:"Largo Clearwater Happenings", link:null},
+    {name:"Fabulous Ladies of Naples, Florida", link:"https://www.facebook.com/groups/fabulousladiesofnaples/"},
+    {name:"Zephyrhills Community Chatter", link:"https://www.facebook.com/groups/280338092670524/"},
+    {name:"Tampa Women's Professional Network", link:"https://www.facebook.com/groups/womensprofessionalnetworktampabay/"},
+  ],
+  Tuesday: [
+    {name:"Florida Small Business Network", link:null},
+    {name:"Dunedin Florida Happenings", link:null},
+    {name:"Clearwater Beach and Friends", link:"https://www.facebook.com/groups/clearwaterbeachandfriends/"},
+    {name:"Waterset Community Page - Apollo Beach", link:"https://www.facebook.com/groups/779154132107166/"},
+  ],
+  Wednesday: [
+    {name:"Palm Harbor Community", link:null},
+    {name:"Safety Harbor Community", link:null},
+    {name:"Winter Haven Word of Mouth", link:"https://www.facebook.com/groups/737517887743029/"},
+    {name:"Totally Thomasville", link:null},
+    {name:"Plant City Community", link:null},
+    {name:"Clearwater Beach Group", link:"https://www.facebook.com/groups/217756362348030/"},
+    {name:"We Live in Lakeland", link:"https://www.facebook.com/groups/weliveinlakeland/"},
+  ],
+  Thursday: [
+    {name:"100% Dunedin Business", link:null},
+    {name:"Pinellas Happenings", link:null},
+    {name:"Apollo Beach Word of Mouth", link:null},
+    {name:"Tampa & St. Pete Girls", link:"https://www.facebook.com/groups/869715351393282/"},
+  ],
+  Friday: [
+    {name:"Colorado Small Business", link:null},
+    {name:"Naples, FL", link:null},
+    {name:"Gainesville Word of Mouth", link:null},
+    {name:"The Villages Florida Community Information", link:null},
+  ],
+  Saturday: [
+    {name:"Word of Mouth Fort Collins", link:null},
+    {name:"Sarasota Word of Mouth", link:"https://www.facebook.com/groups/SarasotaWOM/"},
+    {name:"Women Small Business and Start Up Support Group", link:"https://www.facebook.com/groups/1792875817646992/"},
+    {name:"Ruskin Florida", link:null},
+  ],
+  Sunday: [
+    {name:"Winter Haven Word of Mouth", link:"https://www.facebook.com/groups/737517887743029/"},
+    {name:"Ruskin Folks", link:"https://www.facebook.com/groups/805297347075015/"},
+    {name:"Riverview Word of Mouth", link:"https://www.facebook.com/groups/2442414209355164/"},
+    {name:"Seminole Happenings", link:"https://www.facebook.com/groups/seminolehappenings/"},
+  ]
+};
+
+let GROUPS = loadGroups();
+
+function loadGroups() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('fb_planner_groups') || 'null');
+    if (stored && typeof stored === 'object') return stored;
+  } catch(e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_GROUPS));
+}
+
+function saveGroups() {
+  try { localStorage.setItem('fb_planner_groups', JSON.stringify(GROUPS)); } catch(e) {}
+}
+
+let weekOffset = 0;
+const todayIdx = (new Date().getDay() + 6) % 7;
+let activeDay = DAYS[todayIdx] || "Monday";
+let posts = {};
+let apiKey = localStorage.getItem('fb_planner_api_key') || '';
+let editingGroup = null; // {day, name} when editing a link on an existing group
+
+try { posts = JSON.parse(localStorage.getItem('fb_planner_posts') || '{}'); } catch(e) {}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('apiKeyInput');
+  const status = document.getElementById('apiStatus');
+  if (apiKey) {
+    if (input) input.value = apiKey;
+    if (status) status.textContent = 'Key saved';
+  }
+
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  const dismissed = localStorage.getItem('fb_planner_install_dismissed');
+  if (isIOS && !isStandalone && !dismissed) {
+    document.getElementById('installBanner').classList.add('show');
+  }
+});
+
+function dismissInstallBanner() {
+  localStorage.setItem('fb_planner_install_dismissed', '1');
+  document.getElementById('installBanner').classList.remove('show');
+}
+
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val) return;
+  apiKey = val;
+  localStorage.setItem('fb_planner_api_key', val);
+  document.getElementById('apiStatus').textContent = 'Key saved';
+}
+
+function getWeekDates(offset) {
+  const today = new Date();
+  const dayOfWeek = today.getDay();
+  const diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + diffToMon + offset * 7);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  return { monday, sunday };
+}
+
+function fmt(d) {
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function postKey(day, group) {
+  return `w${weekOffset}_${day}_${group}`;
+}
+
+function savePost(key, val) {
+  if (val.trim()) posts[key] = val;
+  else delete posts[key];
+  try { localStorage.setItem('fb_planner_posts', JSON.stringify(posts)); } catch(e) {}
+  updateProgress();
+  renderTabs();
+}
+
+function hasPostsOnDay(day) {
+  return (GROUPS[day] || []).some(g => posts[postKey(day, g.name)]?.trim());
+}
+
+function countTotalSlots() {
+  return Object.values(GROUPS).reduce((a,b) => a + b.length, 0) * 2;
+}
+
+function updateProgress() {
+  const total = countTotalSlots();
+  const filled = Object.keys(posts).filter(k => posts[k]?.trim()).length;
+  const pct = total ? Math.min(100, Math.round((filled / total) * 100)) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${filled} post${filled !== 1 ? 's' : ''} saved`;
+}
+
+function renderTabs() {
+  document.getElementById('dayTabs').innerHTML = DAYS.map(d => `
+    <button class="day-tab${d === activeDay ? ' active' : ''}${hasPostsOnDay(d) ? ' has-posts' : ''}"
+      onclick="setDay('${d}')">${d}</button>
+  `).join('');
+}
+
+function changeWeek(dir) {
+  const next = weekOffset + dir;
+  if (next < 0 || next > 1) return;
+  weekOffset = next;
+  render();
+}
+
+function setDay(day) {
+  activeDay = day;
+  render();
+}
+
+function render() {
+  const { monday, sunday } = getWeekDates(weekOffset);
+  document.getElementById('weekLabel').textContent = `${fmt(monday)} – ${fmt(sunday)}`;
+  document.getElementById('prevBtn').disabled = weekOffset === 0;
+  document.getElementById('nextBtn').disabled = weekOffset === 1;
+
+  renderTabs();
+
+  const groups = GROUPS[activeDay] || [];
+  const lbl = document.getElementById('sectionLabel');
+  lbl.textContent = `${groups.length} group${groups.length !== 1 ? 's' : ''} — ${activeDay}`;
+
+  const container = document.getElementById('groupsContainer');
+  if (!groups.length) {
+    container.innerHTML = '<div class="empty-day">No groups scheduled for this day.</div>';
+    return;
+  }
+
+  container.innerHTML = groups.map((g, i) => {
+    const key = postKey(activeDay, g.name);
+    const val = (posts[key] || '').replace(/`/g, '&#96;');
+    const saved = posts[key]?.trim();
+    const safeName = g.name.replace(/'/g,"\\'");
+    return `
+    <div class="group-card">
+      <div class="group-header">
+        <div class="group-name"><i class="ti ti-users"></i>${g.name}</div>
+        <div class="group-actions">
+          ${g.link
+            ? `<a href="${g.link}" target="_blank" rel="noopener" class="link-btn"><i class="ti ti-external-link" style="font-size:12px"></i>Open group</a>`
+            : `<button class="add-link-btn" onclick="openAddLinkModal('${activeDay}', '${safeName}')"><i class="ti ti-link" style="font-size:12px"></i>Add link</button>`}
+          <button class="remove-group-btn" title="Remove group" onclick="removeGroup('${activeDay}', '${safeName}')"><i class="ti ti-trash" style="font-size:13px"></i></button>
+        </div>
+      </div>
+      <textarea class="post-area" id="ta_${i}"
+        placeholder="Write your post here, or click 'Suggest post' for AI ideas..."
+        oninput="savePost('${key}', this.value)">${val}</textarea>
+      <div class="card-footer">
+        <button class="suggest-btn" id="suggestBtn_${i}" onclick="suggestPost(${i}, '${safeName}', '${key}')">
+          <i class="ti ti-sparkles" style="font-size:13px"></i> Suggest post
+        </button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="status-badge${saved ? ' saved' : ''}" id="badge_${i}">${saved ? 'Saved' : ''}</span>
+          <button class="copy-btn" id="copyBtn_${i}" onclick="copyPost(${i})">
+            <i class="ti ti-copy" style="font-size:12px"></i> Copy
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  updateProgress();
+}
+
+function copyPost(i) {
+  const ta = document.getElementById(`ta_${i}`);
+  if (!ta || !ta.value.trim()) return;
+  navigator.clipboard.writeText(ta.value).then(() => {
+    const btn = document.getElementById(`copyBtn_${i}`);
+    btn.classList.add('copied');
+    btn.innerHTML = '<i class="ti ti-check" style="font-size:12px"></i> Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<i class="ti ti-copy" style="font-size:12px"></i> Copy';
+    }, 2000);
+  });
+}
+
+// --- Group management ---
+
+function openAddGroupModal() {
+  editingGroup = null;
+  document.getElementById('groupModalTitle').textContent = 'Add a group';
+  document.getElementById('groupNameInput').value = '';
+  document.getElementById('groupNameInput').disabled = false;
+  document.getElementById('groupLinkInput').value = '';
+  const daySelect = document.getElementById('groupDayInput');
+  daySelect.innerHTML = DAYS.map(d => `<option value="${d}"${d === activeDay ? ' selected' : ''}>${d}</option>`).join('');
+  daySelect.disabled = false;
+  document.getElementById('groupModalBackdrop').style.display = 'flex';
+  document.getElementById('groupNameInput').focus();
+}
+
+function openAddLinkModal(day, name) {
+  editingGroup = { day, name };
+  document.getElementById('groupModalTitle').textContent = 'Add group link';
+  document.getElementById('groupNameInput').value = name;
+  document.getElementById('groupNameInput').disabled = true;
+  document.getElementById('groupLinkInput').value = '';
+  const daySelect = document.getElementById('groupDayInput');
+  daySelect.innerHTML = `<option value="${day}" selected>${day}</option>`;
+  daySelect.disabled = true;
+  document.getElementById('groupModalBackdrop').style.display = 'flex';
+  document.getElementById('groupLinkInput').focus();
+}
+
+function closeGroupModal() {
+  document.getElementById('groupModalBackdrop').style.display = 'none';
+  editingGroup = null;
+}
+
+function submitGroupModal() {
+  const link = document.getElementById('groupLinkInput').value.trim();
+
+  if (editingGroup) {
+    const { day, name } = editingGroup;
+    const group = (GROUPS[day] || []).find(g => g.name === name);
+    if (group) group.link = link || null;
+    saveGroups();
+    closeGroupModal();
+    render();
+    return;
+  }
+
+  const name = document.getElementById('groupNameInput').value.trim();
+  const day = document.getElementById('groupDayInput').value;
+  if (!name) {
+    alert('Please enter a group name.');
+    return;
+  }
+  if (!GROUPS[day]) GROUPS[day] = [];
+  if (GROUPS[day].some(g => g.name.toLowerCase() === name.toLowerCase())) {
+    alert('A group with that name already exists on this day.');
+    return;
+  }
+  GROUPS[day].push({ name, link: link || null });
+  saveGroups();
+  closeGroupModal();
+  activeDay = day;
+  render();
+}
+
+function removeGroup(day, name) {
+  if (!confirm(`Remove "${name}" from ${day}? Saved posts for this group will remain in storage but the card will be removed.`)) return;
+  GROUPS[day] = (GROUPS[day] || []).filter(g => g.name !== name);
+  saveGroups();
+  render();
+}
+
+// --- AI suggestion ---
+
+async function suggestPost(i, groupName, key) {
+  if (!apiKey) {
+    alert('Please enter your Anthropic API key at the top of the page first.');
+    return;
+  }
+  const btn = document.getElementById(`suggestBtn_${i}`);
+  const ta = document.getElementById(`ta_${i}`);
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Generating...';
+
+  const name = groupName.toLowerCase();
+  const isWomens = name.includes('girl') || name.includes('ladies') || name.includes('women') || name.includes('female');
+  const isBiz = name.includes('business') || name.includes('startup') || name.includes('professional') || name.includes('entrepreneur');
+
+  const audience = isWomens
+    ? "female entrepreneurs and women business leaders aged 35–65"
+    : isBiz
+    ? "small business owners and entrepreneurs, especially in tech and SaaS"
+    : "local community members and small business owners";
+
+  const prompt = `You are a marketing consultant who is scrappy, energetic, and budget-focused. Write ONE Facebook group post for the group "${groupName}".
+
+Target audience: ${audience}
+
+Your services: marketing consulting, website building, SEO, content writing, social media growth, Google/Facebook ads, email campaigns, lead generation, and pitch decks.
+
+Post rules:
+- 150–250 words
+- Conversational, energetic, trustworthy tone
+- Include 2–3 relevant emojis
+- End with a soft call to action (comment, DM, or book a free chat)
+- Do NOT mention the group name
+- Focus on a marketing or business growth pain point your audience faces
+- Sound like a real person, not a robot
+
+Write only the post text, nothing else.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 400,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.content?.find(c => c.type === 'text')?.text || '';
+    if (text) {
+      ta.value = text;
+      savePost(key, text);
+      const badge = document.getElementById(`badge_${i}`);
+      if (badge) { badge.textContent = 'Saved'; badge.classList.add('saved'); }
+    }
+  } catch (err) {
+    alert('Could not generate post. Check your API key and try again.\n\n' + err.message);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<i class="ti ti-sparkles" style="font-size:13px"></i> Suggest post';
+}
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
